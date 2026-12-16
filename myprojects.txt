@@ -217,3 +217,11 @@
 /home/falcon/Desktop/things/1 100 playground
 /home/falcon/go/src/gitlab.wildberries.ru/wbwh/sku-saas/infrastructure-alpha
 /home/falcon/go/src/gitlab.wildberries.ru/wbwh/localization/backend/docs
+/home/falcon/go/src/gitlab.wildberries.ru/wbwh/tare-saas/infrastructure
+/home/falcon/go/src/gitlab.wildberries.ru/wbwh/tare-saas/backend/wh-tare
+/home/falcon/go/src/gitlab.wildberries.ru/wbwh/price/configs
+/home/falcon/go/src/gitlab.wildberries.ru/wbwh/wms-wbwh-tech/backend/income-flow/kiz-saas
+/home/falcon/go/src/gitlab.wildberries.ru/wbwh/wms-wbwh-tech/backend/price
+/home/falcon/go/src/gitlab.wildberries.ru/wbwh/hello-saas/backend/hello-v5
+/home/falcon/go/src/gitlab.wildberries.ru/wbwh/price/infrastructure
+/home/falcon/go/src/gitlab.wildberries.ru/wbwh/lostpost/configs

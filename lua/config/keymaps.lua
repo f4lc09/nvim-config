@@ -145,8 +145,8 @@ end, { silent = true, desc = "Paste in new line" })
 -- Line joining
 map({ "n" }, "L", "J", { noremap = true })
 map({ "n" }, "H", "kJ", { noremap = true })
-map({ "n", "v", "x" }, "J", "j", { noremap = true })
-map({ "n", "v", "x" }, "K", "k", { noremap = true })
+map({ "n", "v", "x" }, "J", "o<esc>", { noremap = true })
+map({ "n", "v", "x" }, "K", "O<esc>", { noremap = true })
 
 --
 -- Wrappers
@@ -482,6 +482,7 @@ map({ "n" }, "<leader>vq", "<cmd>qa<CR>")
 
 --
 -- And others
+map({ "n" }, "gi", vim.lsp.buf.implementation, { noremap = true, desc = "Go implementation" })
 map({ "i" }, "<A-d>", "<C-o>dw", { noremap = true, desc = "Remove word forward in insert mode" })
 map({ "n" }, "<leader>lsr", "<cmd>LspRestart<cr>", { noremap = true, silent = true })
 map({ "n" }, "<leader>lss", "<cmd>LspStop<cr>", { noremap = true, silent = true })

@@ -39,3 +39,31 @@ vim.api.nvim_set_hl(0, "MatchParen", { fg = "#ff9e3b", bold = true })
 local buf_list = require("config.utils.buffer_list")
 buf_list.setup()
 vim.keymap.set("n", "<leader>bl", buf_list.toggle_buffer_list, { desc = "Toggle Buffer List" })
+
+for _, key in ipairs({ "h", "j", "k", "l" }) do
+  vim.keymap.set({ "n", "x" }, key, function()
+    if vim.v.count == 0 then
+      return ""
+    end
+    return key
+  end, { expr = true, silent = true })
+end
+vim.api.nvim_create_autocmd("User", {
+  pattern = "VeryLazy",
+  callback = function()
+    local actions = {
+      h = "",
+      l = "",
+      j = "<C-e>",
+      k = "<C-y>",
+      gj = "<C-e>",
+      gk = "<C-y>",
+    }
+
+    for key, fallback in pairs(actions) do
+      vim.keymap.set({ "n", "x" }, key, function()
+        return vim.v.count == 0 and fallback or key
+      end, { expr = true, silent = true })
+    end
+  end,
+})
