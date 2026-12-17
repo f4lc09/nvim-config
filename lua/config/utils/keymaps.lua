@@ -1,8 +1,10 @@
 local dap = require("dap")
+local dap_ui = require("dapui")
 
 local M = {}
 
 function M.DapToggleDebug()
+  dap_ui.open()
   if dap.session() ~= nil then
     dap.terminate()
     return

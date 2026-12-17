@@ -6,6 +6,7 @@ local grep_index
 local files_history = {}
 local other_history = {}
 local history_limit = 5
+local windows_zindex = 150
 
 local function get_snacks_terminal_wins_by_cwd(target_cwd)
   local terminal_wins = {}
@@ -46,6 +47,21 @@ local defaultVerticalView = {
     },
   },
 }
+local defaultLeftSideBarView = {
+  input = {
+    keys = {
+      ["<C-k>"] = { "do_nothing", mode = { "i", "n" } },
+      ["<C-j>"] = { "cycle_win", mode = { "i", "n" } },
+      ["<C-l>"] = { "leave_to_right", mode = { "i", "n" } },
+    },
+  },
+  list = {
+    keys = {
+      ["<C-j>"] = { "do_nothing", mode = { "i", "n" } },
+      ["<C-k>"] = { "cycle_win", mode = { "i", "n" } },
+    },
+  },
+}
 
 local function has_value(tab, val)
   for _, value in ipairs(tab) do
@@ -59,7 +75,7 @@ end
 local grep_source_cfg = {
   layout = {
     layout = {
-      zindex = 200,
+      zindex = windows_zindex,
       box = "horizontal",
       fulscreen = true,
       {
@@ -289,6 +305,9 @@ return {
           picker.input:set("", history[index])
         end,
         do_nothing = function() end,
+        leave_to_right = function()
+          vim.cmd("wincmd l")
+        end,
         cycle_win_backward = function(picker)
           local wins = { picker.input.win.win, picker.preview.win.win, picker.list.win.win }
           if type(vim.g.snacks_picker_cycle_win) == "number" then
@@ -544,28 +563,20 @@ return {
 
             return ret
           end,
+          auto_close = false,
           layout = {
-            preset = "vertical",
+            preset = "sidebar",
             -- preview = "main",
+
             layout = {
-              width = 3, -- Minimalka поставилась, ну ладно
+              width = 25, -- Minimalka поставилась, ну ладно
               height = 1,
               row = 5,
               col = vim.o.columns,
-              zindex = 200,
+              zindex = windows_zindex,
             },
           },
-          win = {
-            input = {
-              keys = {
-                ["<Esc>"] = {
-                  "cancel",
-                  mode = { "i", "n" },
-                  desc = "Quit",
-                },
-              },
-            },
-          },
+          win = defaultLeftSideBarView,
         },
         myprojects = {
           on_show = function(picker)
@@ -603,7 +614,7 @@ return {
                 { win = "list", border = "none" },
                 { win = "preview", height = 0.5, border = "top" },
               },
-              zindex = 200,
+              zindex = windows_zindex,
             },
           },
           confirm = function(picker, item)
@@ -639,7 +650,7 @@ return {
             layout = {
               width = 0.95,
               height = 0.95,
-              zindex = 200,
+              zindex = windows_zindex,
             },
           },
           hidden = true,
@@ -668,7 +679,7 @@ return {
           layout = {
             preset = "default",
             layout = {
-              zindex = 200,
+              zindex = windows_zindex,
               box = "vertical",
               position = "float",
               row = 1,
@@ -690,7 +701,7 @@ return {
           layout = {
             preset = "vertical",
             layout = {
-              zindex = 200,
+              zindex = windows_zindex,
               width = 0.95,
               height = 0.95,
             },

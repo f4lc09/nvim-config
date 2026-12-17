@@ -67,3 +67,18 @@ vim.api.nvim_create_autocmd("User", {
     end
   end,
 })
+local dap = require("dap")
+
+-- Helper to find the module root (where go.mod lives)
+local function find_module_root()
+  local root = vim.fs.root(0, "go.mod")
+  return root or "${workspaceFolder}"
+end
+
+table.insert(dap.configurations.go, 1, {
+  type = "go",
+  name = "Debug Module (go.mod)",
+  request = "launch",
+  program = find_module_root,
+  outputMode = "remote",
+})

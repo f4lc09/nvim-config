@@ -205,17 +205,12 @@ map({ "n" }, "<leader>,", function()
   picker:action("list_down")
 end, { desc = "Toggle Explorer Root" })
 map({ "n" }, "<C-f>", function()
-  local picker = Snacks.picker.buffers({
-    cwd = utils.GetCWD(),
-    win = defaultVerticalView,
-  })
-  picker:action("list_down")
-end, { desc = "Toggle Explorer Root" })
-map({ "n" }, "<C-f>", function()
-  local picker = Snacks.picker.buffers({
-    cwd = utils.GetCWD(),
-    win = defaultVerticalViewOfTwo,
-  })
+  local picker = Snacks.picker.get({ source = "buffers" })[1]
+  if picker then
+    picker:focus()
+  else
+    Snacks.picker.buffers({ cwd = utils.GetCWD() })
+  end
   -- picker:action("list_down")
 end, { desc = "Toggle Buffers" })
 map("n", "<leader>e", function()

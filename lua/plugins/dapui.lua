@@ -37,19 +37,6 @@ return {
           path = vim.fn.expand("$HOME/.local/share/nvim/mason/bin/dlv"), -- Явный путь к свежему билду
         },
       })
-
-      require("dap").listeners.before.attach.dapui_config = function()
-        dapui.open()
-      end
-      require("dap").listeners.before.launch.dapui_config = function()
-        dapui.open()
-      end
-      -- require("dap").listeners.before.event_terminated.dapui_config = function()
-      --   dapui.close()
-      -- end
-      -- require("dap").listeners.before.event_exited.dapui_config = function()
-      --   dapui.close()
-      -- end
     end,
   },
 }
