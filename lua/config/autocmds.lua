@@ -396,3 +396,83 @@ vim.api.nvim_create_autocmd("BufDelete", {
     end
   end,
 })
+
+local function focus_current_buffer_item(picker)
+  if not picker or picker.closed then
+    return
+  end
+
+  local current_buf = vim.api.nvim_get_current_buf()
+  if vim.bo[current_buf].filetype:match("^snacks_") then
+    return
+  end
+
+  for i, item in ipairs(picker:items()) do
+    local bufnr = item.buf or vim.fn.bufnr(item.file)
+    if bufnr == current_buf then
+      picker.list:move(i - 1)
+      break
+    end
+  end
+end
+local function update_buffers_width(picker)
+  if not picker or picker.closed then
+    return
+  end
+
+  local max_len = 20
+  local len_limit = 45
+  for _, item in ipairs(picker:items()) do
+    local path = item.file or item.text
+    local file = vim.fn.fnamemodify(path, ":t")
+    local icon = Snacks.util.icon(item.file, "file")
+    local len = vim.fn.strdisplaywidth(file .. icon) + 5
+    if len > max_len then
+      max_len = len
+    end
+    if max_len > len_limit then
+      max_len = len_limit
+    end
+  end
+
+  buffers_max_length = max_len
+
+  vim.schedule(function()
+    if picker.closed or not picker.list or not picker.list.picker then
+      return
+    end
+    local win = picker.list.win and picker.list.win.win
+    if win and vim.api.nvim_win_is_valid(win) then
+      vim.api.nvim_win_set_width(win, max_len)
+    end
+  end)
+end
+
+local group = vim.api.nvim_create_augroup("SnacksBuffersRefresh", { clear = true })
+
+vim.api.nvim_create_autocmd({ "BufAdd", "BufDelete", "BufEnter", "BufModifiedSet", "BufWritePost" }, {
+  group = group,
+  callback = function(ev)
+    -- Игнорируем внутренние буферы самого snacks_picker, чтобы избежать бесконечного цикла
+    if
+      vim.bo[ev.buf].filetype:match("^snacks_") or vim.bo[vim.api.nvim_get_current_buf()].filetype:match("^snacks_")
+    then
+      return
+    end
+    local ft = vim.bo[ev.buf].filetype
+    if ft:match("^snacks_") then
+      return
+    end
+
+    local picker = Snacks.picker.get({ source = "buffers" })[1]
+    if picker then
+      vim.schedule(function()
+        if not picker.closed then
+          picker:find()
+          update_buffers_width(picker)
+          focus_current_buffer_item(picker)
+        end
+      end)
+    end
+  end,
+})

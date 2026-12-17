@@ -50,6 +50,7 @@ local defaultVerticalView = {
 local defaultLeftSideBarView = {
   input = {
     keys = {
+      [""] = {},
       ["<C-k>"] = { "do_nothing", mode = { "i", "n" } },
       ["<C-j>"] = { "cycle_win", mode = { "i", "n" } },
       ["<C-l>"] = { "leave_to_right", mode = { "i", "n" } },
@@ -63,14 +64,66 @@ local defaultLeftSideBarView = {
   },
 }
 
-local function has_value(tab, val)
-  for _, value in ipairs(tab) do
-    if value == val then
-      return true
+local buffers_max_length = 20
+local function update_buffers_width(picker)
+  if not picker or picker.closed then
+    return
+  end
+
+  local max_len = 20
+  local len_limit = 45
+  for _, item in ipairs(picker:items()) do
+    local path = item.file or item.text
+    local file = vim.fn.fnamemodify(path, ":t")
+    local icon = Snacks.util.icon(item.file, "file")
+    local len = vim.fn.strdisplaywidth(file .. icon) + 5
+    if len > max_len then
+      max_len = len
+    end
+    if max_len > len_limit then
+      max_len = len_limit
     end
   end
-  return false
+
+  buffers_max_length = max_len
+
+  vim.schedule(function()
+    if picker.closed or not picker.list or not picker.list.picker then
+      return
+    end
+    local win = picker.list.win and picker.list.win.win
+    if win and vim.api.nvim_win_is_valid(win) then
+      vim.api.nvim_win_set_width(win, max_len)
+    end
+  end)
 end
+local function focus_current_buffer_item(picker)
+  if not picker or picker.closed then
+    return
+  end
+
+  local current_buf = vim.api.nvim_get_current_buf()
+  if vim.bo[current_buf].filetype:match("^snacks_") then
+    return
+  end
+
+  for i, item in ipairs(picker:items()) do
+    local bufnr = item.buf or vim.fn.bufnr(item.file)
+    if bufnr == current_buf then
+      picker.list:move(i - 1)
+      break
+    end
+  end
+end
+
+-- local function has_value(tab, val)
+--   for _, value in ipairs(tab) do
+--     if value == val then
+--       return true
+--     end
+--   end
+--   return false
+-- end
 
 local grep_source_cfg = {
   layout = {
@@ -502,10 +555,87 @@ return {
           Snacks.picker.files({ cwd = cwd })
           vim.wait(10)
         end,
+        close_current_open_explorer = function(picker)
+          local pickers = Snacks.picker.get({ source = "explorer" })
+
+          if #pickers > 0 then
+            local picker = pickers[1]
+            local item = picker:current()
+
+            if item then
+              last_explorer_file = item.file
+            end
+
+            picker:close()
+            return
+          end
+
+          Snacks.explorer({
+            focus = "list",
+            follow_file = false,
+            diagnostics_open = false,
+            cwd = key_utils.GetCWD(),
+            win = {
+              list = {
+                keys = { [""] = { "focus_current" } },
+                wo = { wrap = false },
+              },
+            },
+            actions = {
+              confirm = function(picker, item)
+                item = item or picker:current()
+                if item then
+                  last_explorer_file = item.file
+                end
+                picker:action("confirm")
+              end,
+              focus_current = function(picker)
+                local buf = vim.api.nvim_win_get_buf(picker.main)
+                local file = vim.api.nvim_buf_get_name(buf)
+                if file == "" then
+                  return
+                end
+                for i, item in ipairs(picker:items()) do
+                  if item.file == file then
+                    picker.list:_move(i, true, true)
+                    return
+                  end
+                end
+              end,
+            },
+            on_close = function(picker)
+              local item = picker:current()
+
+              if item then
+                last_explorer_file = item.file
+              end
+            end,
+            on_show = function(picker)
+              if not last_explorer_file then
+                return
+              end
+
+              vim.schedule(function()
+                if picker.closed then
+                  return
+                end
+
+                for i, item in ipairs(picker:items()) do
+                  if item.file == last_explorer_file then
+                    picker.list:_move(i, true, true)
+                    break
+                  end
+                end
+              end)
+            end,
+          })
+          vim.wait(10)
+        end,
       },
 
       sources = {
         buffers = {
+          unique = false,
           format = function(item, picker)
             local icon, hl = Snacks.util.icon(item.file, "file")
             local path = item.file or item.text
@@ -545,31 +675,75 @@ return {
 
             local bufnr = vim.fn.bufnr(item.file)
             if bufnr ~= -1 then
-              local main_buf = vim.api.nvim_win_is_valid(picker.main) and vim.api.nvim_win_get_buf(picker.main) or nil
               is_modified = vim.api.nvim_get_option_value("modified", { buf = bufnr })
-              if bufnr == main_buf then
+              -- Проверяем, открыт ли буфер в любом окне текущей вкладки (на экране)
+              if vim.fn.bufwinid(bufnr) ~= -1 then
                 file_hl = "SnacksPickerTitle"
               elseif vim.api.nvim_buf_is_loaded(bufnr) then
                 file_hl = "SnacksDashboardKey"
               end
             end
+
             local ret = {}
             if is_modified then
               ret[#ret + 1] = { "● ", "DiagnosticError" }
             end
-            ret[#ret + 1] = { icon .. " ", hl }
+            ret[#ret + 1] = { icon .. "\u{00A0}", hl }
             ret[#ret + 1] = { file .. " ", file_hl }
             ret[#ret + 1] = { display_path, "SnacksPickerDir" }
 
             return ret
           end,
+          on_change = function(picker, item)
+            if not item or picker.closed then
+              return
+            end
+            local win = vim.api.nvim_win_is_valid(picker.main) and picker.main or nil
+            if win then
+              if item.buf and vim.api.nvim_buf_is_valid(item.buf) then
+                vim.api.nvim_win_set_buf(win, item.buf)
+              elseif item.file then
+                vim.api.nvim_win_call(win, function()
+                  vim.cmd("edit " .. vim.fn.fnameescape(item.file))
+                end)
+              end
+            end
+          end,
+          confirm = function(picker, item)
+            if not item then
+              return
+            end
+            local win = vim.api.nvim_win_is_valid(picker.main) and picker.main or nil
+            if win then
+              vim.api.nvim_set_current_win(win)
+              if item.buf and vim.api.nvim_buf_is_valid(item.buf) then
+                vim.api.nvim_win_set_buf(win, item.buf)
+              elseif item.file then
+                vim.cmd("edit " .. vim.fn.fnameescape(item.file))
+              end
+            end
+          end,
+          on_show = function(picker)
+            vim.defer_fn(function()
+              if not picker.closed then
+                update_buffers_width(picker)
+                focus_current_buffer_item(picker)
+              end
+            end, 50)
+          end,
           auto_close = false,
+          sort_lastused = false,
+          sort = {
+            fields = { "idx" },
+          },
           layout = {
             preset = "sidebar",
-            -- preview = "main",
-
+            preview = "main",
+            hidden = {},
             layout = {
-              width = 25, -- Minimalka поставилась, ну ладно
+              width = function()
+                return buffers_max_length
+              end,
               height = 1,
               row = 5,
               col = vim.o.columns,
@@ -682,11 +856,10 @@ return {
               zindex = windows_zindex,
               box = "vertical",
               position = "float",
-              row = 1,
-              col = 0,
-              -- col = function()
-              --   return vim.o.columns - math.floor(vim.o.columns * 0.45)
-              -- end,
+              row = 0.1,
+              col = function()
+                return vim.o.columns - math.floor(vim.o.columns * 0.45)
+              end,
               height = function()
                 return vim.o.lines - 4
               end,
@@ -753,10 +926,18 @@ return {
             ["<leader>ba"] = { "close_buffers", mode = { "n" } },
             ["<C-r>"] = { "restore_session_cwd", mode = { "n" } },
             ["<leader><space>"] = { "open_files", mode = { "n" } },
+            [""] = {
+              "close_current_open_explorer",
+              mode = { "n", "i" },
+            },
           },
         },
         input = {
           keys = {
+            [""] = {
+              "close_current_open_explorer",
+              mode = { "n", "i" },
+            },
             ["w"] = {
               "cancel",
               mode = { "i", "n" },

@@ -36,10 +36,6 @@ vim.api.nvim_create_autocmd("User", {
 -- TODO: если регистры слишком быстро вызывать, то не "a -> a игнорируется, слишком рано нажимается, не успевает обработаться
 vim.api.nvim_set_hl(0, "MatchParen", { fg = "#ff9e3b", bold = true })
 
-local buf_list = require("config.utils.buffer_list")
-buf_list.setup()
-vim.keymap.set("n", "<leader>bl", buf_list.toggle_buffer_list, { desc = "Toggle Buffer List" })
-
 for _, key in ipairs({ "h", "j", "k", "l" }) do
   vim.keymap.set({ "n", "x" }, key, function()
     if vim.v.count == 0 then
