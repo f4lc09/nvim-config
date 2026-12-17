@@ -53,7 +53,7 @@ local defaultLeftSideBarView = {
       [""] = {},
       ["<C-k>"] = { "do_nothing", mode = { "i", "n" } },
       ["<C-j>"] = { "cycle_win", mode = { "i", "n" } },
-      ["<C-l>"] = { "leave_to_right", mode = { "i", "n" } },
+      ["<C-h>"] = { "leave_to_left", mode = { "i", "n" } },
     },
   },
   list = {
@@ -358,8 +358,8 @@ return {
           picker.input:set("", history[index])
         end,
         do_nothing = function() end,
-        leave_to_right = function()
-          vim.cmd("wincmd l")
+        leave_to_left = function()
+          vim.cmd("wincmd h")
         end,
         cycle_win_backward = function(picker)
           local wins = { picker.input.win.win, picker.preview.win.win, picker.list.win.win }
@@ -635,6 +635,11 @@ return {
 
       sources = {
         buffers = {
+          transform = function(item)
+            -- Оставляем для поиска только имя файла
+            item.text = vim.fn.fnamemodify(item.file, ":t")
+            return item
+          end,
           unique = false,
           format = function(item, picker)
             local icon, hl = Snacks.util.icon(item.file, "file")
@@ -666,8 +671,13 @@ return {
             if diff_cwds then
               display_path = dir_name
             end
-            if same_file_name then
-              display_path = vim.fn.fnamemodify(path, ":.:h")
+            -- if same_file_name then
+            --   display_path = vim.fn.fnamemodify(path, ":.:h")
+            -- end
+
+            local max_dir_len = (buffers_max_length or 30) + 4
+            if vim.api.nvim_strwidth(display_path) > max_dir_len then
+              display_path = vim.fn.strcharpart(display_path, 0, max_dir_len - 10) .. "…"
             end
 
             local file_hl = "Normal"
@@ -677,9 +687,9 @@ return {
             if bufnr ~= -1 then
               is_modified = vim.api.nvim_get_option_value("modified", { buf = bufnr })
               if vim.fn.bufwinid(bufnr) ~= -1 then
-                file_hl = "SnacksPickerTitle"
-              elseif vim.api.nvim_buf_is_loaded(bufnr) then
                 file_hl = "SnacksDashboardKey"
+              elseif vim.api.nvim_buf_is_loaded(bufnr) then
+                file_hl = "Normal"
               end
             end
 
@@ -687,6 +697,7 @@ return {
             local icon_str = icon .. "\u{00A0}"
             local mod_str = is_modified and "● " or "\u{00A0} "
 
+            ret[#ret + 1] = { mod_str, is_modified and "DiagnosticError" or "Normal" }
             ret[#ret + 1] = { icon_str, hl }
             ret[#ret + 1] = { file, file_hl }
 
@@ -695,8 +706,8 @@ return {
             local used_width = vim.api.nvim_strwidth(icon_str .. file) + 1
             local pad = math.max(1, win_width - used_width - 3)
 
+            display_path = ""
             ret[#ret + 1] = { string.rep("\u{00A0}", pad), "Normal" }
-            ret[#ret + 1] = { mod_str, is_modified and "DiagnosticError" or "Normal" }
             ret[#ret + 1] = { display_path, "SnacksPickerDir" }
 
             return ret
@@ -739,6 +750,7 @@ return {
             preview = "main",
             hidden = {},
             layout = {
+              position = "right",
               width = function()
                 return buffers_max_length
               end,
