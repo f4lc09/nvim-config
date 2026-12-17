@@ -676,7 +676,6 @@ return {
             local bufnr = vim.fn.bufnr(item.file)
             if bufnr ~= -1 then
               is_modified = vim.api.nvim_get_option_value("modified", { buf = bufnr })
-              -- Проверяем, открыт ли буфер в любом окне текущей вкладки (на экране)
               if vim.fn.bufwinid(bufnr) ~= -1 then
                 file_hl = "SnacksPickerTitle"
               elseif vim.api.nvim_buf_is_loaded(bufnr) then
@@ -685,34 +684,32 @@ return {
             end
 
             local ret = {}
-            if is_modified then
-              ret[#ret + 1] = { "● ", "DiagnosticError" }
-            end
-            ret[#ret + 1] = { icon .. "\u{00A0}", hl }
-            ret[#ret + 1] = { file .. " ", file_hl }
+            local icon_str = icon .. "\u{00A0}"
+            local mod_str = is_modified and "● " or "\u{00A0} "
+
+            ret[#ret + 1] = { icon_str, hl }
+            ret[#ret + 1] = { file, file_hl }
+
+            local win = picker.list and picker.list.win and picker.list.win.win
+            local win_width = (win and vim.api.nvim_win_is_valid(win)) and vim.api.nvim_win_get_width(win) or 40
+            local used_width = vim.api.nvim_strwidth(icon_str .. file) + 1
+            local pad = math.max(1, win_width - used_width - 3)
+
+            ret[#ret + 1] = { string.rep("\u{00A0}", pad), "Normal" }
+            ret[#ret + 1] = { mod_str, is_modified and "DiagnosticError" or "Normal" }
             ret[#ret + 1] = { display_path, "SnacksPickerDir" }
 
             return ret
-          end,
-          on_change = function(picker, item)
-            if not item or picker.closed then
-              return
-            end
-            local win = vim.api.nvim_win_is_valid(picker.main) and picker.main or nil
-            if win then
-              if item.buf and vim.api.nvim_buf_is_valid(item.buf) then
-                vim.api.nvim_win_set_buf(win, item.buf)
-              elseif item.file then
-                vim.api.nvim_win_call(win, function()
-                  vim.cmd("edit " .. vim.fn.fnameescape(item.file))
-                end)
-              end
-            end
           end,
           confirm = function(picker, item)
             if not item then
               return
             end
+
+            if picker.input then
+              picker.input:set("", "")
+            end
+
             local win = vim.api.nvim_win_is_valid(picker.main) and picker.main or nil
             if win then
               vim.api.nvim_set_current_win(win)
@@ -724,6 +721,7 @@ return {
             end
           end,
           on_show = function(picker)
+            vim.opt.breakat = " "
             vim.defer_fn(function()
               if not picker.closed then
                 update_buffers_width(picker)
