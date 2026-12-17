@@ -47,6 +47,32 @@ local defaultVerticalView = {
   },
 }
 
+local defaultLeftSidebarView = {
+  input = {
+    keys = {
+      ["<C-l>"] = {
+        function()
+          vim.cmd("stopinsert")
+          vim.cmd("wincmd l")
+        end,
+        mode = { "i", "n" },
+        desc = "Go to Right Window",
+      },
+    },
+  },
+  list = {
+    keys = {
+      ["<C-l>"] = {
+        function()
+          vim.cmd("wincmd l")
+        end,
+        mode = { "i", "n" },
+        desc = "Go to Right Window",
+      },
+      ["<C-k>"] = { "cycle_win", mode = { "i", "n" } },
+    },
+  },
+}
 local function has_value(tab, val)
   for _, value in ipairs(tab) do
     if value == val then
@@ -526,14 +552,14 @@ return {
 
             local bufnr = vim.fn.bufnr(item.file)
             if bufnr ~= -1 then
-              local main_buf = vim.api.nvim_win_is_valid(picker.main) and vim.api.nvim_win_get_buf(picker.main) or nil
               is_modified = vim.api.nvim_get_option_value("modified", { buf = bufnr })
-              if bufnr == main_buf then
+              if vim.fn.bufwinid(bufnr) ~= -1 then
                 file_hl = "SnacksPickerTitle"
               elseif vim.api.nvim_buf_is_loaded(bufnr) then
                 file_hl = "SnacksDashboardKey"
               end
             end
+
             local ret = {}
             if is_modified then
               ret[#ret + 1] = { "● ", "DiagnosticError" }
@@ -544,28 +570,26 @@ return {
 
             return ret
           end,
+          auto_close = false,
+          sort_lastused = false,
+          show_empty = true,
           layout = {
-            preset = "vertical",
-            -- preview = "main",
+            preset = false,
+            preview = false,
             layout = {
-              width = 3, -- Minimalka поставилась, ну ладно
-              height = 1,
-              row = 5,
-              col = vim.o.columns,
-              zindex = 200,
+              backdrop = false,
+              relative = "editor",
+              row = 0,
+              col = 0,
+              width = 40,
+              height = vim.o.lines - 2,
+              box = "vertical",
+              border = { "", "", "", "│", "", "", "", "" },
+              { win = "input", height = 1, border = "bottom" },
+              { win = "list", border = "none" },
             },
           },
-          win = {
-            input = {
-              keys = {
-                ["<Esc>"] = {
-                  "cancel",
-                  mode = { "i", "n" },
-                  desc = "Quit",
-                },
-              },
-            },
-          },
+          win = defaultLeftSidebarView,
         },
         myprojects = {
           on_show = function(picker)

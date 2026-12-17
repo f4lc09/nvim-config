@@ -396,3 +396,41 @@ vim.api.nvim_create_autocmd("BufDelete", {
     end
   end,
 })
+local function refresh_buffers_picker()
+  local active_buf = vim.api.nvim_get_current_buf()
+  -- Если сейчас фокус внутри самого пикера, берём главное окно пикера
+  if vim.bo[active_buf].filetype:match("^snacks_") then
+    local p = Snacks.picker.get({ source = "buffers" })[1]
+    if p and vim.api.nvim_win_is_valid(p.main) then
+      active_buf = vim.api.nvim_win_get_buf(p.main)
+    end
+  end
+
+  for _, picker in ipairs(Snacks.picker.get()) do
+    if picker.opts.source == "buffers" then
+      picker:find({
+        on_done = function()
+          for idx, item in ipairs(picker:items()) do
+            if item.buf == active_buf then
+              picker.list:move(idx)
+              break
+            end
+          end
+        end,
+      })
+    end
+  end
+end
+
+vim.api.nvim_create_autocmd({ "BufEnter", "BufDelete", "BufWipeout", "BufUnload" }, {
+  callback = function()
+    vim.schedule(refresh_buffers_picker)
+  end,
+})
+
+vim.api.nvim_create_autocmd("OptionSet", {
+  pattern = "buflisted",
+  callback = function()
+    vim.schedule(refresh_buffers_picker)
+  end,
+})

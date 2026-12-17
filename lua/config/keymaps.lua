@@ -204,19 +204,23 @@ map({ "n" }, "<leader>,", function()
   })
   picker:action("list_down")
 end, { desc = "Toggle Explorer Root" })
+-- map({ "n" }, "<C-f>", function()
+--   local picker = Snacks.picker.buffers({
+--     cwd = utils.GetCWD(),
+--     win = defaultVerticalView,
+--   })
+--   picker:action("list_down")
+-- end, { desc = "Toggle Explorer Root" })
 map({ "n" }, "<C-f>", function()
-  local picker = Snacks.picker.buffers({
+  local picker = Snacks.picker.get({ source = "buffers" })[1]
+  if picker then
+    picker:focus("input") -- замени на "input", если хочешь сразу попадать в строку поиска
+    return
+  end
+
+  Snacks.picker.buffers({
     cwd = utils.GetCWD(),
-    win = defaultVerticalView,
   })
-  picker:action("list_down")
-end, { desc = "Toggle Explorer Root" })
-map({ "n" }, "<C-f>", function()
-  local picker = Snacks.picker.buffers({
-    cwd = utils.GetCWD(),
-    win = defaultVerticalViewOfTwo,
-  })
-  -- picker:action("list_down")
 end, { desc = "Toggle Buffers" })
 map("n", "<leader>e", function()
   local session_file = vim.v.this_session
