@@ -207,9 +207,9 @@ end, { desc = "Toggle Explorer Root" })
 map({ "n" }, "<C-f>", function()
   local picker = Snacks.picker.get({ source = "buffers" })[1]
   if picker then
-    picker:focus()
+    picker:focus("input")
   else
-    Snacks.picker.buffers({ cwd = utils.GetCWD() })
+    Snacks.picker.buffers({ win = "input", cwd = utils.GetCWD() })
   end
   -- picker:action("list_down")
 end, { desc = "Toggle Buffers" })

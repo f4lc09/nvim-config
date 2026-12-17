@@ -29,6 +29,21 @@ vim.api.nvim_create_autocmd("DirChanged", {
   pattern = "*",
   callback = utils.LoadSession,
 })
+vim.api.nvim_create_autocmd("DirChanged", {
+  pattern = "*",
+  callback = function()
+    vim.defer_fn(function()
+      local utils = require("config.utils.keymaps")
+      local picker = Snacks.picker.get({ source = "buffers" })[1]
+      if picker then
+        return
+      else
+        Snacks.picker.buffers({ cwd = utils.GetCWD() })
+      end
+    end, 150)
+  end,
+})
+
 vim.api.nvim_create_autocmd("VimLeave", {
   callback = function()
     local pane = os.getenv("TMUX_PANE")

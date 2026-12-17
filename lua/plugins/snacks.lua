@@ -635,6 +635,8 @@ return {
 
       sources = {
         buffers = {
+          show_empty = true,
+          focus = "list",
           transform = function(item)
             -- Оставляем для поиска только имя файла
             item.text = vim.fn.fnamemodify(item.file, ":t")
