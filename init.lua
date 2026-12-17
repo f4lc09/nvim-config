@@ -82,3 +82,30 @@ table.insert(dap.configurations.go, 1, {
   program = find_module_root,
   outputMode = "remote",
 })
+
+vim.opt.wrap = true
+vim.opt.breakindent = true
+vim.opt.showbreak = "↪ " -- или "↳ ", "╰─ ", "│ "
+vim.opt.breakindentopt = "shift:2"
+
+local function fix_nontext_links()
+  local base_nt = { fg = "#4b5263", bold = false }
+
+  for name, hl in pairs(vim.api.nvim_get_hl(0, {})) do
+    if hl.link == "NonText" then
+      vim.api.nvim_set_hl(0, name, base_nt)
+    end
+  end
+
+  -- Заранее фиксируем группы отступов snacks, чтобы он не прилинковал их к NonText при ленивом старте
+  vim.api.nvim_set_hl(0, "SnacksIndent", base_nt)
+  vim.api.nvim_set_hl(0, "SnacksIndentScope", { fg = "#61afef", bold = false })
+
+  vim.api.nvim_set_hl(0, "NonText", { fg = "#FFFFFF", bold = true })
+end
+
+vim.api.nvim_create_autocmd({ "ColorScheme", "UIEnter", "BufWinEnter", "FileType" }, {
+  callback = fix_nontext_links,
+})
+
+fix_nontext_links()
