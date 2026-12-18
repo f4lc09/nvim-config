@@ -53,7 +53,7 @@ local defaultLeftSideBarView = {
       [""] = {},
       ["<C-k>"] = { "do_nothing", mode = { "i", "n" } },
       ["<C-j>"] = { "cycle_win", mode = { "i", "n" } },
-      ["<C-h>"] = { "leave_to_left", mode = { "i", "n" } },
+      ["<C-h>"] = { "leave_to_right", mode = { "i", "n" } },
     },
   },
   list = {
@@ -358,8 +358,8 @@ return {
           picker.input:set("", history[index])
         end,
         do_nothing = function() end,
-        leave_to_left = function()
-          vim.cmd("wincmd h")
+        leave_to_right = function()
+          vim.cmd("wincmd l")
         end,
         cycle_win_backward = function(picker)
           local wins = { picker.input.win.win, picker.preview.win.win, picker.list.win.win }
@@ -697,7 +697,7 @@ return {
 
             local ret = {}
             local icon_str = icon .. "\u{00A0}"
-            local mod_str = is_modified and "● " or "\u{00A0} "
+            local mod_str = is_modified and "●\u{00A0}" or "\u{00A0}\u{00A0}"
 
             ret[#ret + 1] = { mod_str, is_modified and "DiagnosticError" or "Normal" }
             ret[#ret + 1] = { icon_str, hl }
@@ -734,7 +734,7 @@ return {
             end
           end,
           on_show = function(picker)
-            vim.opt.breakat = " "
+            vim.opt.breakat = " -_./"
             vim.defer_fn(function()
               if not picker.closed then
                 update_buffers_width(picker)
@@ -752,7 +752,7 @@ return {
             preview = "main",
             hidden = {},
             layout = {
-              position = "right",
+              position = "left",
               width = function()
                 return buffers_max_length
               end,
