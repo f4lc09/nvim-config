@@ -146,19 +146,23 @@ function M.update_window()
     vim.api.nvim_win_set_config(float_win, opts)
   end
 
+  if float_buf == nil then
+    vim.notify("interesting error")
+    return
+  end
   vim.api.nvim_buf_set_lines(float_buf, 0, -1, false, lines)
   vim.api.nvim_buf_clear_namespace(float_buf, ns_id, 0, -1)
 
   for idx, info in ipairs(buffer_info) do
     local line_idx = idx - 1
     if info.is_current then
-      vim.api.nvim_buf_add_highlight(float_buf, ns_id, "BufferListCurrent", line_idx, 0, -1)
+      vim.hl.range(float_buf, ns_id, "BufferListCurrent", { line_idx, 0 }, { line_idx, -1 })
     end
     if info.icon_hl then
-      vim.api.nvim_buf_add_highlight(float_buf, ns_id, info.icon_hl, line_idx, info.icon_start, info.icon_end)
+      vim.hl.range(float_buf, ns_id, info.icon_hl, { line_idx, info.icon_start }, { line_idx, info.icon_end })
     end
     if info.prefix_hl then
-      vim.api.nvim_buf_add_highlight(float_buf, ns_id, info.prefix_hl, line_idx, 0, 3)
+      vim.hl.range(float_buf, ns_id, info.prefix_hl, { line_idx, 0 }, { line_idx, 3 })
     end
   end
 end
