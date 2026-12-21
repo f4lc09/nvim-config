@@ -1,7 +1,10 @@
+local utils = require("config.utils.keymaps")
+
 local M = {}
 
 local float_buf = nil
 local float_win = nil
+local max_width = 0
 
 local hidden_by_cursor = false
 
@@ -9,61 +12,116 @@ local ns_id = vim.api.nvim_create_namespace("BufferListHighlight")
 
 local has_devicons, devicons = pcall(require, "nvim-web-devicons")
 
+local function get_tab_buffers(tabnr)
+  -- Convert 1-based tab number to Neovim tabpage handle (0 = current tab)
+  local tabpage = (tabnr == nil or tabnr == 0) and vim.api.nvim_get_current_tabpage()
+    or vim.api.nvim_list_tabpages()[tabnr]
+
+  if not tabpage then
+    return {}
+  end
+
+  -- Active tab buffers aren't written to cache until you leave the tab
+  if tabpage == vim.api.nvim_get_current_tabpage() then
+    return vim.tbl_filter(function(b)
+      return vim.bo[b].buflisted
+    end, vim.api.nvim_list_bufs())
+  end
+
+  local ok, core = pcall(require, "scope.core")
+  if ok and core.cache and core.cache[tabpage] then
+    return core.cache[tabpage]
+  end
+
+  return {}
+end
+
+local function insert_buffers(lines, bufs, current_buf)
+  for _, buf in ipairs(bufs) do
+    if not vim.api.nvim_buf_is_valid(buf) or not vim.bo[buf].buflisted then
+      goto continue
+    end
+    local full_name = vim.api.nvim_buf_get_name(buf)
+    local name = "[No Name]"
+    local ext = ""
+    local icon = "📄"
+    local icon_hl = nil
+
+    if full_name ~= "" then
+      name = vim.fs.basename(full_name)
+      ext = vim.fn.fnamemodify(name, ":e")
+
+      if has_devicons then
+        local i, hl = devicons.get_icon(name, ext, { default = true })
+        icon = i or icon
+        icon_hl = hl
+      end
+    end
+
+    local is_current = (buf == current_buf)
+    local prefix = "   "
+    local prefix_hl
+    if is_current then
+      prefix = " * "
+      prefix_hl = "ModeMsg"
+    end
+    if vim.bo[buf].modified then
+      prefix = " ● "
+      prefix_hl = "Macro"
+    end
+    if vim.bo[buf].modified and is_current then
+      prefix = "*● "
+      prefix_hl = "Macro"
+    end
+
+    local line_text = prefix .. icon .. " " .. name
+    local width = vim.fn.strdisplaywidth(line_text)
+    if max_width < width then
+      max_width = width
+    end
+
+    table.insert(lines, {
+      text = line_text,
+      is_current = is_current,
+      icon_start = #prefix,
+      icon_end = #prefix + #icon,
+      icon_hl = icon_hl,
+      prefix_hl = prefix_hl,
+    })
+    ::continue::
+  end
+end
+
 local function get_buffer_lines()
   local lines = {}
   local bufs = vim.api.nvim_list_bufs()
-  local max_width = 0
+  local tabs = vim.api.nvim_list_tabpages()
+  max_width = 0
   local current_buf = vim.api.nvim_get_current_buf()
+  local current_tab = vim.api.nvim_get_current_tabpage()
 
-  for _, buf in ipairs(bufs) do
-    if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].buflisted then
-      local full_name = vim.api.nvim_buf_get_name(buf)
-      local name = "[No Name]"
-      local ext = ""
-      local icon = "📄"
-      local icon_hl = nil
-
-      if full_name ~= "" then
-        name = vim.fs.basename(full_name)
-        ext = vim.fn.fnamemodify(name, ":e")
-
-        if has_devicons then
-          local i, hl = devicons.get_icon(name, ext, { default = true })
-          icon = i or icon
-          icon_hl = hl
-        end
-      end
-
-      local is_current = (buf == current_buf)
-      local prefix = "   "
-      local prefix_hl
-      if is_current then
-        prefix = " * "
-        prefix_hl = "ModeMsg"
-      end
-      if vim.bo[buf].modified then
-        prefix = " ● "
-        prefix_hl = "Macro"
-      end
-      if vim.bo[buf].modified and is_current then
-        prefix = "*● "
-        prefix_hl = "Macro"
-      end
-
-      local line_text = prefix .. icon .. " " .. name
-      local width = vim.fn.strdisplaywidth(line_text)
-      if max_width < width then
-        max_width = width
-      end
-
-      table.insert(lines, {
-        text = line_text,
-        is_current = is_current,
-        icon_start = #prefix,
-        icon_end = #prefix + #icon,
-        icon_hl = icon_hl,
-        prefix_hl = prefix_hl,
-      })
+  for _, tab in pairs(tabs) do
+    local icon = " 󰉋 "
+    if tab == current_tab then
+      icon = " 󰝰 "
+    end
+    local tab_name = "Unnamed tab (" .. tostring(tab) .. ")"
+    if #get_tab_buffers(tab) ~= 0 then
+      tab_name = vim.fs.basename(utils.GetCWD(vim.api.nvim_buf_get_name(get_tab_buffers(tab)[1])))
+    end
+    table.insert(lines, {
+      text = icon .. tab_name,
+      is_current = false,
+      icon_start = 1,
+      icon_end = 1 + 2,
+      icon_hl = "SnacksIndentScope",
+      prefix_hl = "SnacksIndentScope",
+    })
+    if #icon + #tab_name > max_width then
+      max_width = #tab_name + #icon
+    end
+    if tab == current_tab then
+      insert_buffers(lines, bufs, current_buf)
     end
   end
   return lines, max_width + 1

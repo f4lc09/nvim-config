@@ -225,3 +225,4 @@
 /home/falcon/go/src/gitlab.wildberries.ru/wbwh/hello-saas/backend/hello-v5
 /home/falcon/go/src/gitlab.wildberries.ru/wbwh/price/infrastructure
 /home/falcon/go/src/gitlab.wildberries.ru/wbwh/lostpost/configs
+/home/falcon/Desktop/things/chrome-ext
