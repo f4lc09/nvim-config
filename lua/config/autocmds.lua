@@ -133,6 +133,23 @@ vim.api.nvim_create_autocmd({ "BufEnter", "WinEnter" }, {
 vim.api.nvim_set_hl(0, "CursorLine", {
   bg = "#3a3f4b",
 })
+vim.api.nvim_create_autocmd({ "VimEnter", "ColorScheme", "UIEnter", "BufWinEnter", "FileType" }, {
+  callback = function()
+    local base_nt = { fg = "#4b5263", bold = false }
+
+    for name, hl in pairs(vim.api.nvim_get_hl(0, {})) do
+      if hl.link == "NonText" then
+        vim.api.nvim_set_hl(0, name, base_nt)
+      end
+    end
+
+    -- Заранее фиксируем группы отступов snacks, чтобы он не прилинковал их к NonText при ленивом старте
+    vim.api.nvim_set_hl(0, "SnacksIndent", base_nt)
+    vim.api.nvim_set_hl(0, "SnacksIndentScope", { fg = "#61afef", bold = false })
+
+    vim.api.nvim_set_hl(0, "NonText", { fg = "#FFFFFF", bold = true })
+  end,
+})
 
 -- -- -- -- -- -- -- -- -- -- -- -- -- --
 -- OTHERS   -- -- -- -- -- -- -- -- -- --
@@ -165,7 +182,9 @@ vim.api.nvim_create_autocmd("TextYankPost", {
     end
 
     local reg = vim.v.event.regname
-    reg = reg == "" and '"' or reg
+    if not reg or reg == "" then
+      reg = '"'
+    end
 
     local text = vim.fn.getreg(reg)
     local width = vim.api.nvim_win_get_width(0)
@@ -201,7 +220,9 @@ vim.api.nvim_create_autocmd("TabEnter", {
     if not visited_tabs[current_tab] then
       visited_tabs[current_tab] = true
       vim.schedule(function()
-        pcall(vim.cmd, "e")
+        pcall(function()
+          vim.cmd("e")
+        end)
       end)
     end
   end,
@@ -350,8 +371,9 @@ reset_go_colors()
 vim.api.nvim_create_autocmd("ColorScheme", {
   callback = reset_go_colors,
 })
+
 vim.api.nvim_create_autocmd("FileType", {
-  pattern = { "http", "kulala_ui" }, -- срабатывает в окнах Kulala
+  pattern = { "http", "kulala_ui" },
   callback = function()
     vim.keymap.set("n", "<C-h>", "<Cmd>wincmd h<CR>", { buffer = true, desc = "Go to Left Window" })
     vim.keymap.set("n", "<C-l>", "<Cmd>wincmd l<CR>", { buffer = true, desc = "Go to Right Window" })
@@ -359,7 +381,7 @@ vim.api.nvim_create_autocmd("FileType", {
       vim.cmd("normal! V")
     end, { buffer = true, desc = "V" })
     vim.keymap.set("n", "A", function()
-      vim.cmd("normal! V")
+      vim.cmd("normal! A")
     end, { buffer = true, desc = "A" })
     vim.keymap.set("n", "tn", require("kulala.ui").show_next_tab, { buffer = true, desc = "Next Tab" })
     vim.keymap.set("n", "tp", require("kulala.ui").show_previous_tab, { buffer = true, desc = "Next Tab" })
@@ -393,6 +415,30 @@ vim.api.nvim_create_autocmd("BufDelete", {
       if not vim.tbl_contains(vim.v.oldfiles, file) then
         table.insert(vim.v.oldfiles, 1, file)
       end
+    end
+  end,
+})
+
+-- Fix some snacks errors
+vim.api.nvim_create_autocmd("User", {
+  pattern = "SnacksDashboardOpened",
+  callback = function()
+    vim.api.nvim_clear_autocmds({
+      event = "WinResized",
+      group = "snacks_dashboard",
+    })
+  end,
+})
+
+-- Fix broken symbols after regexp search and replace
+vim.api.nvim_create_autocmd("CmdlineLeave", {
+  pattern = ":",
+  callback = function()
+    if vim.fn.getcmdline():match("s/") then
+      vim.schedule(function()
+        vim.cmd("doautocmd BufLeave")
+        vim.cmd("doautocmd BufEnter")
+      end)
     end
   end,
 })
